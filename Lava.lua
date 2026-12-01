@@ -8,7 +8,7 @@ ns.Lava = Lava
 FloorIsLava = Lava
 
 local defaults = { announceLocal = true, groupOnly = true, minAmount = 1, tally = {}, history = {}, last = nil }
-local db, lastSessionID
+local db, lastSessionID, lastStatus
 
 local function say(msg) print("|cffff6a00Floor is Lava|r: " .. msg) end
 Lava.say = say
@@ -46,43 +46,56 @@ function Lava.Scan()
   local d = getSession(Enum.DamageMeterType.Deaths, id)
   if d then
     for _, src in ipairs(d.combatSources) do
-      if not secret(src.name) and type(src.name) == "string" and not secret(src.totalAmount) then
-        deaths[src.name] = tonumber(src.totalAmount) or 0
+      if not secret(src.name) and type(src.name) == "string" and not secret(src.totalAmount)
+        and type(src.totalAmount) == "number" and src.totalAmount >= 0 and src.totalAmount < math.huge then
+        deaths[src.name] = src.totalAmount
       end
     end
   end
-  local rows = {}
+  local rows, personal, unreadable, zero = {}, nil, false, false
   for _, src in ipairs(avoid.combatSources) do
     local name, amount = src.name, src.totalAmount
-    if not secret(name) and not secret(amount) and type(name) == "string" and type(amount) == "number" and amount > 0 then
-      rows[#rows + 1] = { name = name, class = not secret(src.classFilename) and src.classFilename or nil, amount = amount, deaths = deaths[name] or 0, me = not secret(src.isLocalPlayer) and src.isLocalPlayer == true }
-    end
+    if not secret(name) and not secret(amount) and type(name) == "string" and type(amount) == "number" and amount >= 0 and amount < math.huge then
+      local row = { name = name, class = not secret(src.classFilename) and src.classFilename or nil,
+        amount = amount, deaths = deaths[name], me = not secret(src.isLocalPlayer) and src.isLocalPlayer == true }
+      if row.me then personal = row end
+      if amount > 0 then rows[#rows + 1] = row else zero = true end
+    else unreadable = true end
   end
   table.sort(rows, function(a, b) if a.amount ~= b.amount then return a.amount > b.amount end return a.name < b.name end)
-  return rows, nil, id
+  return rows, nil, id, personal, unreadable, zero
 end
 
+-- Keep prior saved history, but never present a previous fight as the current result.
+function Lava.Status() return lastStatus end
+
 function Lava.AfterCombat()
-  if not db then return end
-  if db.groupOnly and not IsInGroup() then return end
-  local rows, _, id = Lava.Scan()
+  if not db or (db.groupOnly and not IsInGroup()) then return end
+  local rows, why, id, personal, unreadable, zero = Lava.Scan()
   if id and id == lastSessionID then return end
-  if not rows or not rows[1] or rows[1].amount < db.minAmount then return end
-  db.last = { at = time(), rows = {} }
-  for i = 1, math.min(#rows, 10) do db.last.rows[i] = rows[i] end
-  if id then lastSessionID = id end
+  if not rows or not id then
+    lastStatus = why or "No identifiable completed meter session"
+    if ns.Refresh then ns.Refresh() end
+    return
+  end
+  lastSessionID = id
+  lastStatus = nil
   local champ = rows[1]
-  local personal
-  for _, row in ipairs(rows) do if row.me then personal = row; break end end
+  local qualifying = champ and champ.amount >= db.minAmount
+  local status = qualifying and "ranked" or (champ and "below" or (zero and not unreadable and "zero" or "unknown"))
+  db.last = { at = time(), rows = {}, status = status, partial = unreadable }
+  for i = 1, math.min(#rows, 10) do db.last.rows[i] = rows[i] end
   db.history[#db.history + 1] = { at = db.last.at, amount = personal and personal.amount, deaths = personal and personal.deaths }
   while #db.history > 100 do table.remove(db.history, 1) end
-  db.tally[champ.name] = (db.tally[champ.name] or 0) + 1
-  if db.announceLocal then
-    say(("champion: %s with %s avoidable damage%s. (/lava for the board)"):format(champ.name, Lava.Short(champ.amount),
-      champ.deaths > 0 and ", and they died" or ""))
+  if qualifying then
+    db.tally[champ.name] = (db.tally[champ.name] or 0) + 1
+    if db.announceLocal then
+      say(("champion: %s with %s avoidable damage%s. (/lava for the board)"):format(champ.name, Lava.Short(champ.amount),
+        champ.deaths and champ.deaths > 0 and ", and they died" or ""))
+    end
   end
   if ns.Refresh then ns.Refresh() end
-  return champ
+  return qualifying and champ or nil
 end
 
 local pendingScan = false
@@ -94,21 +107,22 @@ end
 
 -- /lava report: you typed it, so one line goes to party/raid (never during chat lockdown).
 function Lava.HistorySummary()
-  local values, deaths = {}, 0
+  local values, deaths, deathKnown = {}, 0, 0
   for _, h in ipairs(db and db.history or {}) do
     if type(h.amount) == "number" and h.amount >= 0 and h.amount < math.huge then
-      values[#values + 1] = h.amount; deaths = deaths + (tonumber(h.deaths) or 0)
+      values[#values + 1] = h.amount
     end
+    if type(h.deaths) == "number" and h.deaths >= 0 and h.deaths < math.huge then deaths = deaths + h.deaths; deathKnown = deathKnown + 1 end
   end
   table.sort(values)
   local n = #values
   local med = n > 0 and (n % 2 == 1 and values[(n+1)/2] or (values[n/2] + values[n/2+1])/2) or nil
-  return { recorded = #(db and db.history or {}), known = n, median = med, deaths = deaths }
+  return { recorded = #(db and db.history or {}), known = n, median = med, deaths = deaths, deathKnown = deathKnown }
 end
 
 function Lava.Report()
   local last = db and db.last
-  if not last or not last.rows[1] then say("no fight to report yet.") return end
+  if lastStatus or not last or not last.rows[1] or (last.status and last.status ~= "ranked") then say("no ranked fight to report.") return end
   if not IsInGroup() then say("you're not in a group.") return end
   if C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then say("chat is locked right now; try after the fight.") return end
   local parts = {}
@@ -144,14 +158,14 @@ SlashCmdList.FLOORISLAVA = function(msg)
     say("Recent observed fights (missing personal row is not zero damage):")
     for i = #db.history, math.max(1, #db.history - 9), -1 do
       local h = db.history[i]
-      say(date("%d %b %H:%M", h.at) .. ": " .. (h.amount and (Lava.Short(h.amount) .. " avoidable, " .. h.deaths .. " deaths") or "personal data unavailable"))
+      say(date("%d %b %H:%M", h.at) .. ": " .. (h.amount and (Lava.Short(h.amount) .. " avoidable, " .. (h.deaths ~= nil and (h.deaths .. " deaths") or "deaths unknown")) or "personal data unavailable"))
     end
     if #db.history == 0 then say("no history yet.") end
     local summary = Lava.HistorySummary()
-    if summary.median then say(("%d/%d personal rows; median %s avoidable; %d observed deaths"):format(summary.known, summary.recorded, Lava.Short(summary.median), summary.deaths)) end
-  elseif msg == "reset" then wipe(db.tally); db.last = nil; say("board and season tally cleared.")
-  elseif msg == "solo" then db.groupOnly = not db.groupOnly; say(db.groupOnly and "only in groups." or "solo fights count too.")
-  elseif msg == "quiet" then db.announceLocal = not db.announceLocal; say(db.announceLocal and "champion line on." or "champion line off.")
+    if summary.median then say(("%d/%d personal rows; median %s avoidable; %d observed deaths (%d readable rows)"):format(summary.known, summary.recorded, Lava.Short(summary.median), summary.deaths, summary.deathKnown)) end
+  elseif msg == "reset" then wipe(db.tally); db.last = nil; lastStatus = nil; say("board and season tally cleared."); if ns.Refresh then ns.Refresh() end
+  elseif msg == "solo" then db.groupOnly = not db.groupOnly; say(db.groupOnly and "only in groups." or "solo fights count too."); if ns.Refresh then ns.Refresh() end
+  elseif msg == "quiet" then db.announceLocal = not db.announceLocal; say(db.announceLocal and "champion line on." or "champion line off."); if ns.Refresh then ns.Refresh() end
   elseif msg == "help" then
     say("/lava - the board   /lava report - post the top 3 to your group   /lava solo - count solo fights")
     say("/lava history - last ten observed fights (local only)")
