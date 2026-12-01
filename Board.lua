@@ -20,7 +20,7 @@ end
 
 local function tint(f, c) f:SetTextColor(c[1], c[2], c[3]) end
 
-local function button(parent, text, x, y, width, fn)
+local function makeButton(parent, text, x, y, width, fn)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width, 24); b:SetPoint("TOPLEFT", x, y); b:SetText(text)
   b:SetScript("OnClick", fn)
@@ -75,7 +75,7 @@ local function build()
   frame.tabs = {}
   for i, entry in ipairs({ { "fight", "Last fight" }, { "season", "Lava Lords" }, { "history", "My history" } }) do
     local key = entry[1]
-    frame.tabs[key] = button(frame, entry[2], 16 + (i - 1) * 134, -57, 130, function()
+    frame.tabs[key] = makeButton(frame, entry[2], 16 + (i - 1) * 134, -57, 130, function()
       view = key; ns.Refresh()
     end)
   end
@@ -110,10 +110,10 @@ local function build()
 
   frame.note = label(frame, "GameFontHighlightSmall", "TOPLEFT", 18, -398, BAR_W)
   tint(frame.note, MUTED)
-  frame.report = button(frame, "Report", 16, -426, 94, function() Lava.Report() end)
-  frame.quiet = button(frame, "", 116, -426, 94, function() SlashCmdList.FLOORISLAVA("quiet") end)
-  frame.solo = button(frame, "", 216, -426, 94, function() SlashCmdList.FLOORISLAVA("solo") end)
-  frame.scale = button(frame, "", 316, -426, 98, function()
+  frame.report = makeButton(frame, "Report", 16, -426, 94, function() Lava.Report() end)
+  frame.quiet = makeButton(frame, "", 116, -426, 94, function() SlashCmdList.FLOORISLAVA("quiet") end)
+  frame.solo = makeButton(frame, "", 216, -426, 94, function() SlashCmdList.FLOORISLAVA("solo") end)
+  frame.scale = makeButton(frame, "", 316, -426, 98, function()
     if InCombatLockdown() then Lava.say("change scale after combat.") return end
     local current = Lava.db.boardScale or 1
     Lava.db.boardScale = current >= 1.15 and 0.85 or (current < 1 and 1 or 1.15)
