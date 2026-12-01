@@ -1,3 +1,9 @@
+## 1.2.0
+
+- Lava-themed scoreboard with class-colored names, relative damage bars, champion header, death column, season and personal history tabs.
+- Direct report, alert, solo and scale controls. Existing tally and history retained.
+- New clean or unavailable fight results no longer masquerade as a previous fight; unknown deaths stay unknown and reset refreshes immediately.
+
 # Changelog
 
 ## 1.1.0
