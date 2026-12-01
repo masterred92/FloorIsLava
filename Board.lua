@@ -69,7 +69,7 @@ local function build()
   tint(frame.sub, MUTED)
   local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
-  if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "FloorIsLavaBoard") end
+  if type(_G.UISpecialFrames) == "table" then table.insert(_G.UISpecialFrames, "FloorIsLavaBoard") end
 
   view = "fight"
   frame.tabs = {}
