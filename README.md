@@ -1,12 +1,12 @@
 <p align="center"><img src="media/logo.png" alt="Floor is Lava logo" width="200"></p>
 
-# Floor is Lava (WoW: Forever) v1.1.0
+# Floor is Lava (WoW: Forever) v1.2.0
 
-`/lava history` shows recent personal fight history and summary statistics where readable.
+Open `/lava` to see the last fight, season Lava Lords and your own recent damage history in three visual tabs.
 
 [![MasterRed](https://img.shields.io/badge/MasterRed-Play%20smarter%20%7C%20Know%20more-DB353A?labelColor=141416)](https://github.com/masterred92) ![Independent developer](https://img.shields.io/badge/Independent-Developer-E7E7EA?labelColor=141416)
 
-**Review avoidable damage in Details! with a season tally.**
+**See who stood in the fire, then track your own improvement.**
 
 [Explore the MasterRed addon collection](https://github.com/masterred92)
 
@@ -15,7 +15,9 @@
 
 Somebody always stands in the fire. **Floor is Lava** shows who, after every group fight.
 
-- **The board:** avoidable damage taken and deaths for the last fight, read from the game's own damage meter data, ranked with class colours. Open it from its button on the Details! toolbar or with `/lava`.
+- **The board:** avoidable damage taken and deaths for the last fight, read from the game's own damage meter data, ranked with class colours, relative damage bars and a highlighted Lava Lord. Open it from its button on the Details! toolbar or with `/lava`.
+- **My history:** ten recent recorded fights with relative damage bars, observed median and readable death counts. Missing data is marked —, not zero.
+- **Controls:** report, alerts, group/solo mode and scale are accessible directly on the board.
 - **Lava Lords:** a season tally of who topped the board most often, kept until you reset it.
 - **Champion line:** after each group fight, a line in *your* chat names the top lava-stander. Only you see it.
 - **`/lava report`:** posts the top 3 to party or raid, only when you type it.
@@ -34,8 +36,12 @@ Somebody always stands in the fire. **Floor is Lava** shows who, after every gro
 - **GitHub:** [Releases](https://github.com/masterred92/FloorIsLava/releases) · [Issues](https://github.com/masterred92/FloorIsLava/issues)
 - **More by Kenny:** [BRBoss](https://github.com/masterred92/BRBoss) · [WipeAndWin](https://github.com/masterred92/WipeAndWin) · [all WoW: Forever addons](https://github.com/masterred92/wow-forever-addons)
 
+## Gallery guide
+
+Capture the updated board after an actual group fight, the Lava Lords season tab, and the My history tab. Existing preview images below the description are illustrative mockups, not live screenshots.
+
 ## Commands
-`/lava` board · `/lava report` · `/lava solo` · `/lava quiet` · `/lava reset`
+`/lava` board · `/lava report` · `/lava solo` · `/lava quiet` · `/lava history` · `/lava reset`
 
 ## Install
 Put the `FloorIsLava` folder in `World of Warcraft\_forever_\Interface\AddOns\` and restart the game or `/reload`.
