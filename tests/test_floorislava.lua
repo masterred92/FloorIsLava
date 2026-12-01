@@ -74,4 +74,31 @@ C_DamageMeter.IsDamageMeterAvailable = function() return false, "disabled" end
 local r, why = ns.Lava.Scan()
 M.check(r == nil and why == "disabled", "unavailable meter reported")
 M.check(ns.Lava.Short(1234567) == "1.2m" and ns.Lava.Short(999) == "999", "number format")
+-- A new explicitly zero-damage personal row clears the old board; a missing death row stays unknown.
+C_DamageMeter.IsDamageMeterAvailable = function() return true end
+sessions[4] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 0, isLocalPlayer = true } } } }
+M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.check(ns.Lava.db.last.status == "zero" and #ns.Lava.db.last.rows == 0, "zero observation replaces old ranked board")
+M.check(#ns.Lava.db.history == 2 and ns.Lava.db.history[2].amount == 0 and ns.Lava.db.history[2].deaths == nil, "zero is distinct from missing deaths")
+M.check(ns.Lava.db.tally.Jaina == 1 and ns.Lava.HistorySummary().median == 600, "clean observation counted without new champion")
+FloorIsLavaBoard.tabs.history.scripts.OnClick()
+M.check(FloorIsLavaBoard.bannerName:GetText() == "600", "history view displays existing median")
+FloorIsLavaBoard.tabs.season.scripts.OnClick()
+M.check(FloorIsLavaBoard.bannerName:GetText() == "Jaina", "season view displays existing tally")
+FloorIsLavaBoard.tabs.fight.scripts.OnClick()
+M.check(FloorIsLavaBoard.bannerName:GetText() == "No observed avoidable damage", "clean board is readable")
+sessions[5] = { [8] = { combatSources = {} } }
+M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.check(ns.Lava.db.last.status == "unknown" and ns.Lava.db.history[3].amount == nil, "empty meter does not imply zero")
+M.check(FloorIsLavaBoard.bannerName:GetText() == "No readable damage rows", "unknown displayed")
+sessions[6] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 400, isLocalPlayer = true } } } }
+M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.check(ns.Lava.db.last.rows[1].deaths == nil and ns.Lava.db.tally.Kenny == 1, "missing death data does not break ranking")
+M.check(FloorIsLavaBoard.bannerValue:GetText() == "400", "champion value visible")
+C_DamageMeter.IsDamageMeterAvailable = function() return false, "disabled" end
+M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.check(FloorIsLavaBoard.bannerName:GetText() == "Meter data unavailable", "unavailable data hides old result")
+M.slash("/lava", "report"); M.check(#M.chat == 1, "unavailable fight is not reported")
+M.slash("/lava", "reset")
+M.check(FloorIsLavaBoard.bannerName:GetText() == "No fight yet" and next(ns.Lava.db.tally) == nil and #ns.Lava.db.history == 4, "reset refreshes and preserves history")
 M.done("FloorIsLava")
