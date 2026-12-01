@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+- `/lava history` displays the last ten observed fights, personal median avoidable damage and observed deaths; up to 100 entries kept locally. Missing personal rows are not treated as zero.
+- Prevents repeat processing of the same identified damage-meter session; never posts history automatically.
+
 ## 1.0.2
 - New store and in-game icon.
 
