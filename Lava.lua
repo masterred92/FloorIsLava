@@ -93,6 +93,19 @@ function Lava.ScheduleScan()
 end
 
 -- /lava report: you typed it, so one line goes to party/raid (never during chat lockdown).
+function Lava.HistorySummary()
+  local values, deaths = {}, 0
+  for _, h in ipairs(db and db.history or {}) do
+    if type(h.amount) == "number" and h.amount >= 0 and h.amount < math.huge then
+      values[#values + 1] = h.amount; deaths = deaths + (tonumber(h.deaths) or 0)
+    end
+  end
+  table.sort(values)
+  local n = #values
+  local med = n > 0 and (n % 2 == 1 and values[(n+1)/2] or (values[n/2] + values[n/2+1])/2) or nil
+  return { recorded = #(db and db.history or {}), known = n, median = med, deaths = deaths }
+end
+
 function Lava.Report()
   local last = db and db.last
   if not last or not last.rows[1] then say("no fight to report yet.") return end
@@ -134,6 +147,8 @@ SlashCmdList.FLOORISLAVA = function(msg)
       say(date("%d %b %H:%M", h.at) .. ": " .. (h.amount and (Lava.Short(h.amount) .. " avoidable, " .. h.deaths .. " deaths") or "personal data unavailable"))
     end
     if #db.history == 0 then say("no history yet.") end
+    local summary = Lava.HistorySummary()
+    if summary.median then say(("%d/%d personal rows; median %s avoidable; %d observed deaths"):format(summary.known, summary.recorded, Lava.Short(summary.median), summary.deaths)) end
   elseif msg == "reset" then wipe(db.tally); db.last = nil; say("board and season tally cleared.")
   elseif msg == "solo" then db.groupOnly = not db.groupOnly; say(db.groupOnly and "only in groups." or "solo fights count too.")
   elseif msg == "quiet" then db.announceLocal = not db.announceLocal; say(db.announceLocal and "champion line on." or "champion line off.")
