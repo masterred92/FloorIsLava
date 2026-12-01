@@ -47,6 +47,11 @@ ns.plugin:OnDetailsEvent("COMBAT_PLAYER_LEAVE")
 M.fire("PLAYER_REGEN_ENABLED") -- both paths in the same second -> one scan
 M.advance(2)
 M.check(ns.Lava.db.tally.Jaina == 1, "one champion per fight")
+M.check(#ns.Lava.db.history == 1 and ns.Lava.db.history[1].amount == 1200, "local history captured")
+M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.check(ns.Lava.db.tally.Jaina == 1 and #ns.Lava.db.history == 1, "duplicate session does not inflate history")
+M.slash("/lava", "history")
+M.check(#M.chat == 0, "history stays local")
 M.check(M.printed("champion: Jaina with 45.0k"), "local champion line")
 M.check(#M.chat == 0, "nothing sent to chat by itself")
 -- no scan while in combat
