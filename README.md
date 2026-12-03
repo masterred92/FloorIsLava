@@ -1,6 +1,6 @@
 <p align="center"><img src="media/logo.png" alt="Floor is Lava logo" width="200"></p>
 
-# Floor is Lava (WoW: Forever) v1.2.0
+# Floor is Lava (WoW: Forever) v1.2.1
 
 Open `/lava` to see the last fight, season Lava Lords and your own recent damage history in three visual tabs.
 

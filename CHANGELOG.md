@@ -1,3 +1,7 @@
+## 1.2.1
+
+- Verify the completed damage meter session before recording a fight, and discard pending observations on reset.
+
 ## 1.2.0
 
 - Lava-themed scoreboard with class-colored names, relative damage bars, champion header, death column, season and personal history tabs.

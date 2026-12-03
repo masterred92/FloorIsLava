@@ -37,12 +37,18 @@ sessions[3] = {
   [9] = { combatSources = { { name = "Jaina", totalAmount = 1 } } },
 }
 sessions[2] = { [8] = { combatSources = { { name = "Old", totalAmount = 1e9 } } } }
-local rows = ns.Lava.Scan()
-M.check(#rows == 2 and rows[1].name == "Jaina" and rows[1].deaths == 1, "latest session, secrets and zeros skipped, deaths joined")
+local rows = ns.Lava.Scan(3)
+M.check(#rows == 2 and rows[1].name == "Jaina" and rows[1].deaths == 1, "pinned session, secrets and zeros skipped, deaths joined")
 -- solo fights are ignored by default
+M.fire("PLAYER_REGEN_DISABLED")
+sessions[4] = sessions[3]
+M.fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 4)
 ns.plugin:OnDetailsEvent("COMBAT_PLAYER_LEAVE"); M.advance(2)
 M.check(ns.Lava.db.last == nil, "solo fight ignored by default")
 M.group.inGroup = true
+M.fire("PLAYER_REGEN_DISABLED")
+sessions[5] = sessions[3]
+M.fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 5)
 ns.plugin:OnDetailsEvent("COMBAT_PLAYER_LEAVE")
 M.fire("PLAYER_REGEN_ENABLED") -- both paths in the same second -> one scan
 M.advance(2)
@@ -76,7 +82,9 @@ M.check(r == nil and why == "disabled", "unavailable meter reported")
 M.check(ns.Lava.Short(1234567) == "1.2m" and ns.Lava.Short(999) == "999", "number format")
 -- A new explicitly zero-damage personal row clears the old board; a missing death row stays unknown.
 C_DamageMeter.IsDamageMeterAvailable = function() return true end
-sessions[4] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 0, isLocalPlayer = true } } } }
+M.fire("PLAYER_REGEN_DISABLED")
+sessions[6] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 0, isLocalPlayer = true } } } }
+M.fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 6)
 M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
 M.check(ns.Lava.db.last.status == "zero" and #ns.Lava.db.last.rows == 0, "zero observation replaces old ranked board")
 M.check(#ns.Lava.db.history == 2 and ns.Lava.db.history[2].amount == 0 and ns.Lava.db.history[2].deaths == nil, "zero is distinct from missing deaths")
@@ -87,16 +95,20 @@ FloorIsLavaBoard.tabs.season.scripts.OnClick()
 M.check(FloorIsLavaBoard.bannerName:GetText() == "Jaina", "season view displays existing tally")
 FloorIsLavaBoard.tabs.fight.scripts.OnClick()
 M.check(FloorIsLavaBoard.bannerName:GetText() == "No observed avoidable damage", "clean board is readable")
-sessions[5] = { [8] = { combatSources = {} } }
+M.fire("PLAYER_REGEN_DISABLED")
+sessions[7] = { [8] = { combatSources = {} } }
+M.fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 7)
 M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
 M.check(ns.Lava.db.last.status == "unknown" and ns.Lava.db.history[3].amount == nil, "empty meter does not imply zero")
 M.check(FloorIsLavaBoard.bannerName:GetText() == "No readable damage rows", "unknown displayed")
-sessions[6] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 400, isLocalPlayer = true } } } }
+M.fire("PLAYER_REGEN_DISABLED")
+sessions[8] = { [8] = { combatSources = { { name = "Kenny", totalAmount = 400, isLocalPlayer = true } } } }
+M.fire("DAMAGE_METER_COMBAT_SESSION_UPDATED", 0, 8)
 M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
 M.check(ns.Lava.db.last.rows[1].deaths == nil and ns.Lava.db.tally.Kenny == 1, "missing death data does not break ranking")
 M.check(FloorIsLavaBoard.bannerValue:GetText() == "400", "champion value visible")
 C_DamageMeter.IsDamageMeterAvailable = function() return false, "disabled" end
-M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
+M.fire("PLAYER_REGEN_DISABLED"); M.fire("PLAYER_REGEN_ENABLED"); M.advance(2)
 M.check(FloorIsLavaBoard.bannerName:GetText() == "Meter data unavailable", "unavailable data hides old result")
 M.slash("/lava", "report"); M.check(#M.chat == 1, "unavailable fight is not reported")
 M.slash("/lava", "reset")
