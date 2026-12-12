@@ -31,7 +31,7 @@ Somebody always stands in the fire. **Floor is Lava** shows who, after every gro
 **Works with:** Uses the Forever client's built-in damage meter, so it works alongside Details! or any other meter.
 
 ## Download
-- **CurseForge:** https://www.curseforge.com/wow/addons/floor-is-lava. Author: [MasterRed92](https://www.curseforge.com/members/masterred92/projects).
+- **CurseForge:** https://www.curseforge.com/wow/addons/floor-is-lava. Author: [MasterRed92](https://www.curseforge.com/members/masterred/projects).
 - **Wago Addons:** https://addons.wago.io/addons/floorislava.
 - **GitHub:** [Releases](https://github.com/masterred92/FloorIsLava/releases) · [Issues](https://github.com/masterred92/FloorIsLava/issues)
 - **More by Kenny:** [BRBoss](https://github.com/masterred92/BRBoss) · [WipeAndWin](https://github.com/masterred92/WipeAndWin) · [all WoW: Forever addons](https://github.com/masterred92/wow-forever-addons)
