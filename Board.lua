@@ -55,7 +55,7 @@ local function build()
   frame:SetFrameStrata("DIALOG")
   frame:SetClampedToScreen(true); frame:SetMovable(true); frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStart", function(self) if not InCombatLockdown() then self:StartMoving() end end)
   frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
   frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = 16, insets = { left = 4, right = 4, top = 4, bottom = 4 } })
@@ -199,8 +199,13 @@ function ns.Refresh()
 end
 
 function ns.Toggle()
-  if not frame then build() end
-  if frame:IsShown() then frame:Hide() else frame:Show(); ns.Refresh() end
+  if not frame then
+    if InCombatLockdown() then Lava.say("not in combat.") return end
+    build()
+  end
+  if frame:IsShown() then frame:Hide()
+  elseif InCombatLockdown() then Lava.say("not in combat.")
+  else frame:Show(); ns.Refresh() end
 end
 
 -- Details! plugin (TOOLBAR type, like Details' own Raid Check plugin). Everything here is guarded.
@@ -229,6 +234,11 @@ end
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
-ev:SetScript("OnEvent", function()
+ev:RegisterEvent("PLAYER_REGEN_DISABLED")
+ev:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_REGEN_DISABLED" then
+    if frame then frame:StopMovingOrSizing() end
+    return
+  end
   C_Timer.After(1, ns.InstallDetails) -- after Details' own plugins, as Details' Raid Check does
 end)
