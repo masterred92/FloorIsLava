@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 16001, 16002
 ## Title: Floor is Lava
 ## Notes: Details! plugin: after each fight, crowns whoever took the most avoidable damage. Uses the game's own damage meter.
 ## Author: Kenny
